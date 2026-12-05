@@ -8,6 +8,7 @@ from app.services.patrol_team import PatrolTeamService
 from app.services.duty_watch import DutyWatchService
 from app.services.fire_report import FireReportService
 from app.services.dispatch_order import DispatchOrderService
+from app.services.dispatch_request import DispatchRequestService
 from app.services.fireline_build import FirelineBuildService
 from app.services.equipment_use import EquipmentUseService
 from app.services.aerial_patrol import AerialPatrolService
@@ -28,6 +29,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "duty_watch": DutyWatchService(),
     "fire_report": FireReportService(),
     "dispatch_order": DispatchOrderService(),
+    "dispatch_request": DispatchRequestService(),
     "fireline_build": FirelineBuildService(),
     "equipment_use": EquipmentUseService(),
     "aerial_patrol": AerialPatrolService(),

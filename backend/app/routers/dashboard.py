@@ -15,6 +15,7 @@ MODULE_LABELS = {
     "duty_watch": "值守记录",
     "fire_report": "火情报告",
     "dispatch_order": "扑救调度",
+    "dispatch_request": "调度申请",
     "patrol_team": "巡护队伍",
     "fireline_build": "隔离带开设",
     "equipment_use": "装备使用",

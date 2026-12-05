@@ -32,16 +32,30 @@ class Store:
 
     @contextmanager
     def edit(self, module):
+        with self.edit_modules((module,)) as snapshots:
+            yield snapshots[module]
+
+    @contextmanager
+    def edit_modules(self, modules):
+        """跨模块事务：BEGIN IMMEDIATE 串行化写事务，多个模块的记录在同一快照上提交。
+
+        调度资格核验需要在一次操作里同时落盘调度申请、巡护队伍和扑救指令，
+        任一步校验失败都整体回滚，避免两个指挥席同时拿到同一名队员。
+        """
+        names = tuple(dict.fromkeys(modules))
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            snapshots = {name: self.read(db, name) for name in names}
+            # active 始终持有整份快照 dict，rows() 才能在事务里读到任意参与模块的未提交数据，
+            # 避免跨模块事务里把别的模块按旧值（甚至空值）重写回去。
+            token = self.active.set((db, names[0], snapshots))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield snapshots
+                for name in names:
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(snapshots[name], ensure_ascii=False), name),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +72,18 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, _primary, snapshot = active
+            if isinstance(snapshot, dict):
+                if module in snapshot:
+                    return snapshot[module]
+                # 事务内首次读到的模块也挂到快照上：始终用事务连接读取，
+                # 不另开连接，保证看到的是同一事务视图。
+                loaded = self.read(db, module)
+                snapshot[module] = loaded
+                return loaded
+            if module == _primary:
+                return snapshot
+            return self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 

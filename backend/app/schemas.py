@@ -29,3 +29,42 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class ScreenPayload(BaseModel):
+    forest: str = ""
+    period: str
+    required: int = 0
+    team_id: int | None = None
+
+
+class RequestCreatePayload(BaseModel):
+    关联火情: str = ""
+    所属林区: str = ""
+    可出勤时段: str = ""
+    需求人数: int = 0
+    申请席位: str = ""
+    候选队伍ID: int | None = None
+    候选队员: list[str] = Field(default_factory=list)
+    申请内容: dict[str, Any] = Field(default_factory=dict)
+    搜索条件: dict[str, Any] = Field(default_factory=dict)
+    备注说明: str = ""
+
+
+class HoldPayload(BaseModel):
+    候选队伍ID: int
+    候选队员: list[str]
+    可出勤时段: str | None = None
+    所属林区: str | None = None
+    需求人数: int | None = None
+
+
+class ReselectPayload(BaseModel):
+    候选队伍ID: int
+    候选队员: list[str]
+    可出勤时段: str | None = None
+    申请席位: str | None = None
+
+
+class ReturnPayload(BaseModel):
+    remark: str = ""
